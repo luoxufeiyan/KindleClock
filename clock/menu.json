@@ -1,0 +1,8 @@
+{
+  "items": [
+    {"name": "Start clock", "priority": 1, "action": "bin/clock.sh", "params": "start"},
+    {"name": "Preview (40s)", "priority": 2, "action": "bin/clock.sh", "params": "preview"},
+    {"name": "Stop clock", "priority": 3, "action": "bin/clock.sh", "params": "stop"},
+    {"name": "Diagnose", "priority": 4, "action": "bin/diagnose.sh"}
+  ]
+}
