@@ -49,7 +49,7 @@
 | `DATE_PX` | `72` | 日期字号 |
 | `DATE_FORMAT` | `+%Y-%m-%d %a` | `date(1)` 格式字符串 |
 | `WEATHER_ENABLE` | `1` | 是否显示天气行 |
-| `WEATHER_LAT` / `WEATHER_LON` | `36.08` / `120.38` | 发送给 Open-Meteo 的经纬度 |
+| `WEATHER_LAT` / `WEATHER_LON` | `39.90` / `116.40` | 发送给 Open-Meteo 的经纬度 |
 | `WEATHER_DAY` | `tomorrow` | `tomorrow` 或 `today` |
 | `WEATHER_REFRESH_MIN` | `30` | 刷新间隔（分钟） |
 | `WEATHER_ICON` | `128` | 图标边长（像素） |
@@ -113,4 +113,4 @@ docs/
 
 ## 许可证
 
-暂未选择许可证。如需复用代码，请先提交 issue 联系作者。
+本项目采用 MIT 许可证，详见 [LICENSE](LICENSE)。

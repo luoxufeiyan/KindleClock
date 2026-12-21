@@ -49,7 +49,7 @@ All options live in `clock/config.conf`. Restart the extension after editing.
 | `DATE_PX` | `72` | Date font size |
 | `DATE_FORMAT` | `+%Y-%m-%d %a` | `date(1)` format string |
 | `WEATHER_ENABLE` | `1` | Enable the weather row |
-| `WEATHER_LAT` / `WEATHER_LON` | `36.08` / `120.38` | Location sent to Open-Meteo |
+| `WEATHER_LAT` / `WEATHER_LON` | `39.90` / `116.40` | Location sent to Open-Meteo |
 | `WEATHER_DAY` | `tomorrow` | `tomorrow` or `today` |
 | `WEATHER_REFRESH_MIN` | `30` | Refresh interval in minutes |
 | `WEATHER_ICON` | `128` | Icon size in pixels |
@@ -113,4 +113,4 @@ docs/
 
 ## License
 
-No license has been chosen yet. If you want to reuse this code, please open an issue first.
+Released under the MIT License. See [LICENSE](LICENSE).
