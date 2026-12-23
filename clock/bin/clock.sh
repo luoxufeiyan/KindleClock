@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================
-#  KindleClock v2.1
+#  KindleClock v2.4
 #  可配置 Kindle 桌面时钟：横屏大号时间 + 日期 + 明日天气
 #  用法: clock.sh start | stop | preview
 #  配置: ../config.conf
@@ -75,6 +75,8 @@ export TZ="$TZ_OFFSET"
 : "${BATTERY_CHARGE_NODE:=/sys/devices/system/wario_charger/wario_charger0}"
 : "${TAP_EXIT:=1}"
 : "${TAP_ARM_DELAY:=5}"
+: "${TAP_MODE:=irq}"
+: "${TAP_IRQ_MATCH:=cyttsp}"
 
 : "${LOG_FILE:=$DIR/clock.log}"
 : "${LOCK_DIR:=/tmp/clock.lock}"
@@ -230,12 +232,26 @@ find_touch() {
     return 1
 }
 
+# 读触摸控制器的中断计数（不受 Xorg 抢注 event 设备影响）
+read_touch_irq() {
+    awk -v pat="$TAP_IRQ_MATCH" 'index($0, pat) {print $2; exit}' /proc/interrupts 2>/dev/null
+}
+
 start_watcher() {
     [ "$TAP_EXIT" = "1" ] || return 0
-    if ! find_touch; then log "tap: touch device not found"; return 0; fi
-    # 等一会儿再打开设备：启动那一下的触摸不会进队列
+    # 等一会儿再开始监听：启动那一下的触摸不算
     sleep "$TAP_ARM_DELAY"
-    # 直接后台跑 dd（不要包一层子 shell），这样 kill 能准确收掉
+
+    if [ "$TAP_MODE" != "evdev" ]; then
+        IRQ_BASE=$(read_touch_irq)
+        if [ -n "$IRQ_BASE" ]; then
+            log "tap watcher: irq '$TAP_IRQ_MATCH' base=$IRQ_BASE"
+            return 0
+        fi
+        log "tap: irq '$TAP_IRQ_MATCH' not found, fallback to evdev"
+    fi
+
+    if ! find_touch; then log "tap: touch device not found"; return 0; fi
     dd if="$TOUCH_DEV" bs=16 count=1 2>/dev/null &
     WATCHER_PID=$!
     log "tap watcher: $TOUCH_DEV (pid $WATCHER_PID)"
@@ -340,8 +356,19 @@ start_clock() {
     log "loop begin"
 
     while :; do
-        # 监听进程退出（= 有人点了屏幕）
-        if [ -n "$WATCHER_PID" ] && ! kill -0 "$WATCHER_PID" 2>/dev/null; then
+        # 触摸检测：优先用中断计数（Xorg 抢注 event 设备也能用），否则退回 dd
+        if [ -n "$IRQ_BASE" ]; then
+            n=$(read_touch_irq)
+            if [ -n "$n" ]; then
+                if [ "$n" -gt "$IRQ_BASE" ]; then
+                    log "tap: irq $IRQ_BASE -> $n"
+                    touch "$STOP_FLAG"
+                    IRQ_BASE=""
+                elif [ "$n" -lt "$IRQ_BASE" ]; then
+                    IRQ_BASE="$n"
+                fi
+            fi
+        elif [ -n "$WATCHER_PID" ] && ! kill -0 "$WATCHER_PID" 2>/dev/null; then
             touch "$STOP_FLAG"
             WATCHER_PID=""
         fi

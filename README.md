@@ -58,6 +58,8 @@ All options live in `clock/config.conf`. Restart the extension after editing.
 | `ROTATE` | `0` | Framebuffer rotation while the clock runs (`0` landscape) |
 | `GUI_ROTATE` | `3` | Rotation restored to the stock UI (`3` portrait) |
 | `TAP_EXIT` | `1` | Tap anywhere to exit |
+| `TAP_MODE` | `irq` | `irq` polls the touch interrupt; `evdev` reads the event device |
+| `TAP_IRQ_MATCH` | `cyttsp` | Substring used to find the touch line in `/proc/interrupts` |
 | `BATTERY_SHOW` | `1` | Show the battery percentage |
 | `FL_ENABLE` | `1` | Enable the day and night frontlight schedule |
 | `FL_DAY` / `FL_NIGHT` | `3` / `8` | Frontlight intensity (0-24) |
@@ -71,7 +73,7 @@ All options live in `clock/config.conf`. Restart the extension after editing.
 - A small loop redraws the time once per minute and clears only the changed region, which avoids full-screen flashes. A full refresh happens at the top of each hour.
 - `weather.sh` fetches a forecast from Open-Meteo every 30 minutes and selects one of the bundled 128 px PNG icons.
 - `ntp.sh` calls `ntpdate` against a list of servers and falls back to the HTTP `Date` header if NTP is blocked.
-- A background `dd` read on the touch input device acts as a tap detector. Any input event creates a stop flag, and the main loop exits cleanly.
+- Tap detection polls the touch controller interrupt count in `/proc/interrupts` once per second. This works even when Xorg keeps the evdev node open or grabbed. If the interrupt cannot be found, the script falls back to a blocking read on the event device.
 
 ## Notes and caveats
 
