@@ -60,7 +60,7 @@ All options live in `clock/config.conf`. Restart the extension after editing.
 | `TAP_EXIT` | `1` | Tap anywhere to exit |
 | `BATTERY_SHOW` | `1` | Show the battery percentage |
 | `FL_ENABLE` | `1` | Enable the day and night frontlight schedule |
-| `FL_DAY` / `FL_NIGHT` | `3` / `14` | Frontlight intensity (0-24) |
+| `FL_DAY` / `FL_NIGHT` | `3` / `8` | Frontlight intensity (0-24) |
 | `FL_DAY_START` / `FL_NIGHT_START` | `7` / `19` | Hour at which the day and night values take effect |
 | `BATTERY_MANAGE` | `1` | Enable charge management |
 | `BATTERY_START_PCT` / `BATTERY_STOP_PCT` | `20` / `80` | Charge window |

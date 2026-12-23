@@ -60,7 +60,7 @@
 | `TAP_EXIT` | `1` | 点击屏幕退出 |
 | `BATTERY_SHOW` | `1` | 是否显示电池百分比 |
 | `FL_ENABLE` | `1` | 是否启用昼夜背光计划 |
-| `FL_DAY` / `FL_NIGHT` | `3` / `14` | 背光亮度（0-24） |
+| `FL_DAY` / `FL_NIGHT` | `3` / `8` | 背光亮度（0-24） |
 | `FL_DAY_START` / `FL_NIGHT_START` | `7` / `19` | 白天与夜间亮度生效的整点 |
 | `BATTERY_MANAGE` | `1` | 是否启用充电管理 |
 | `BATTERY_START_PCT` / `BATTERY_STOP_PCT` | `20` / `80` | 充电区间 |
