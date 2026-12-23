@@ -2,7 +2,7 @@ KindleClock v2.1
 ===============
 
 Kindle PW2 桌面时钟：横屏大号时间 + 日期 + 明日天气（图标 + 英文）
-点屏幕任意位置退出，退出后自动恢复 Kindle 界面。
+短按电源键退出，退出后自动恢复 Kindle 界面。
 
 ------------------------------------------------------------
 一、安装
@@ -27,7 +27,7 @@ Kindle PW2 桌面时钟：横屏大号时间 + 日期 + 明日天气（图标 + 
    或者 SSH 直接跑：
    sh /mnt/us/extensions/clock/bin/clock.sh start
 
-3. 退出：点一下屏幕，或 KUAL -> Stop clock
+3. 退出：短按一下电源键，或 KUAL -> Stop clock
 
 ------------------------------------------------------------
 二、配置（config.conf）
@@ -53,8 +53,7 @@ Kindle PW2 桌面时钟：横屏大号时间 + 日期 + 明日天气（图标 + 
           BATTERY_CHARGE_NODE    PW2 充电开关节点，缺省自动跳过
 行为      ROTATE=0（横屏）/ 3（竖屏）
           GUI_ROTATE=3   退出后恢复给 Kindle 界面的方向（保持 3，别改）
-          TAP_EXIT=1  点屏退出
-          TAP_ARM_DELAY=5  启动后忽略触摸的秒数
+          EXIT_ON_POWER=1  短按电源键退出
 高级      FBINK_PATH / TOUCH_DEV 留空自动查找
           SCREEN_W / SCREEN_H
 
@@ -132,6 +131,7 @@ v2.1  周期校时（NTP_EVERY_HOURS）、电池充放电管理（20%-100% 循�
 v2.0  配置化（config.conf）、天气（Open-Meteo）、NTP 多源 + HTTP 兜底、
       局部刷新（只擦时间区/天气区）、图标 PNG + eips
 v1.0  Futura 横屏版
+v2.5  电源键退出（触摸方案在 Xorg 抓取 event 设备时不可靠）
 v0.3  TrueType + 点击退出
 v0.2  PW2 fbink 路径 + 点击退出
 v0.1  首版

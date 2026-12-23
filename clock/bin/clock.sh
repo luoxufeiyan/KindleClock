@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================
-#  KindleClock v2.4
+#  KindleClock v2.5
 #  可配置 Kindle 桌面时钟：横屏大号时间 + 日期 + 明日天气
 #  用法: clock.sh start | stop | preview
 #  配置: ../config.conf
@@ -73,10 +73,8 @@ export TZ="$TZ_OFFSET"
 : "${BATTERY_START_PCT:=20}"
 : "${BATTERY_STOP_PCT:=100}"
 : "${BATTERY_CHARGE_NODE:=/sys/devices/system/wario_charger/wario_charger0}"
-: "${TAP_EXIT:=1}"
-: "${TAP_ARM_DELAY:=5}"
-: "${TAP_MODE:=irq}"
-: "${TAP_IRQ_MATCH:=cyttsp}"
+: "${EXIT_ON_POWER:=1}"
+: "${POWER_DEV:=}"
 
 : "${LOG_FILE:=$DIR/clock.log}"
 : "${LOCK_DIR:=/tmp/clock.lock}"
@@ -217,44 +215,45 @@ fl_tick() {
     log "frontlight: ${cur:-?} -> $want (hour $h)"
 }
 
-# ---------- 触摸监听 ----------
-find_touch() {
-    [ -n "${TOUCH_DEV:-}" ] && [ -e "$TOUCH_DEV" ] && return 0
+# ---------- 电源键监听 ----------
+# 找电源键设备：max77696-onkey
+find_power_dev() {
+    [ -n "${POWER_DEV:-}" ] && [ -e "$POWER_DEV" ] && return 0
     for d in /sys/class/input/event*/device/name; do
         [ -e "$d" ] || continue
         n=$(cat "$d" 2>/dev/null)
         case "$n" in
-            *zforce*|*ZForce*|*cytts*|*elan*|*Elan*|*touch*|*Touch*|*ft5*|*sx*)
-                TOUCH_DEV="/dev/input/$(basename "$(dirname "$(dirname "$d")")")"
+            *onkey*|*Onkey*|*power*|*Power*)
+                POWER_DEV="/dev/input/$(basename "$(dirname "$(dirname "$d")")")"
                 return 0 ;;
         esac
     done
     return 1
 }
 
-# 读触摸控制器的中断计数（不受 Xorg 抢注 event 设备影响）
-read_touch_irq() {
-    awk -v pat="$TAP_IRQ_MATCH" 'index($0, pat) {print $2; exit}' /proc/interrupts 2>/dev/null
+# 监听电源键：EV_KEY(0x01) / KEY_POWER(116=0x74) / value=1
+power_watch() {
+    while :; do
+        hex=$(dd if="$POWER_DEV" bs=16 count=1 2>/dev/null | hexdump -v -e '16/1 "%02X"')
+        [ -z "$hex" ] && { log "power watcher: read failed"; sleep 2; continue; }
+        [ ${#hex} -lt 32 ] && continue
+        t=$(printf '%s' "$hex" | cut -c17-20)
+        c=$(printf '%s' "$hex" | cut -c21-24)
+        v=$(printf '%s' "$hex" | cut -c25-32)
+        if [ "$t" = "0100" ] && [ "$c" = "7400" ] && [ "$v" = "01000000" ]; then
+            log "power key pressed"
+            touch "$STOP_FLAG"
+            return 0
+        fi
+    done
 }
 
 start_watcher() {
-    [ "$TAP_EXIT" = "1" ] || return 0
-    # 等一会儿再开始监听：启动那一下的触摸不算
-    sleep "$TAP_ARM_DELAY"
-
-    if [ "$TAP_MODE" != "evdev" ]; then
-        IRQ_BASE=$(read_touch_irq)
-        if [ -n "$IRQ_BASE" ]; then
-            log "tap watcher: irq '$TAP_IRQ_MATCH' base=$IRQ_BASE"
-            return 0
-        fi
-        log "tap: irq '$TAP_IRQ_MATCH' not found, fallback to evdev"
-    fi
-
-    if ! find_touch; then log "tap: touch device not found"; return 0; fi
-    dd if="$TOUCH_DEV" bs=16 count=1 2>/dev/null &
+    [ "$EXIT_ON_POWER" = "1" ] || return 0
+    if ! find_power_dev; then log "power: device not found"; return 1; fi
+    power_watch &
     WATCHER_PID=$!
-    log "tap watcher: $TOUCH_DEV (pid $WATCHER_PID)"
+    log "power watcher: $POWER_DEV (pid $WATCHER_PID)"
 }
 
 # ---------- 恢复 ----------
@@ -265,6 +264,8 @@ do_cleanup() {
     [ -n "$WATCHER_PID" ] && kill "$WATCHER_PID" 2>/dev/null
 
     lipc-set-prop com.lab126.powerd preventScreenSaver 0 >/dev/null 2>&1
+    # 短按电源键可能让设备进入休眠，退出时唤醒它
+    lipc-set-prop com.lab126.powerd wakeUp 1 >/dev/null 2>&1
 
     # 恢复背光到启动前的值，别把电纸书模式搞太亮
     case "${FL_ORIG:-}" in
@@ -356,21 +357,12 @@ start_clock() {
     log "loop begin"
 
     while :; do
-        # 触摸检测：优先用中断计数（Xorg 抢注 event 设备也能用），否则退回 dd
-        if [ -n "$IRQ_BASE" ]; then
-            n=$(read_touch_irq)
-            if [ -n "$n" ]; then
-                if [ "$n" -gt "$IRQ_BASE" ]; then
-                    log "tap: irq $IRQ_BASE -> $n"
-                    touch "$STOP_FLAG"
-                    IRQ_BASE=""
-                elif [ "$n" -lt "$IRQ_BASE" ]; then
-                    IRQ_BASE="$n"
-                fi
+        # 电源键监听存活检查：意外退出就重启监听（设备重新枚举等情况）
+        if [ "$EXIT_ON_POWER" = "1" ] && [ -n "$WATCHER_PID" ] && ! kill -0 "$WATCHER_PID" 2>/dev/null; then
+            if [ ! -f "$STOP_FLAG" ]; then
+                log "power watcher died, restarting"
+                start_watcher
             fi
-        elif [ -n "$WATCHER_PID" ] && ! kill -0 "$WATCHER_PID" 2>/dev/null; then
-            touch "$STOP_FLAG"
-            WATCHER_PID=""
         fi
         [ -f "$STOP_FLAG" ] && break
 

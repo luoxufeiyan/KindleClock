@@ -1,6 +1,6 @@
 # KindleClock
 
-A minimalist always-on desk clock for jailbroken Kindle e-readers. It draws directly to the e-ink framebuffer through FBInk, runs as a KUAL extension, and stops on a single tap, restoring the stock interface.
+A minimalist always-on desk clock for jailbroken Kindle e-readers. It draws directly to the e-ink framebuffer through FBInk, runs as a KUAL extension, and stops on a short press of the power button, restoring the stock interface.
 
 ![KindleClock screenshot](docs/screenshot.png)
 
@@ -13,7 +13,7 @@ A minimalist always-on desk clock for jailbroken Kindle e-readers. It draws dire
 - Scheduled frontlight: dim during the day, brighter at night
 - NTP synchronization at startup and every 24 hours
 - Optional charge management that keeps the battery between 20% and 80%
-- Clean exit: restores screen rotation, frontlight, and charging state, then restarts the stock UI
+- Clean exit on a short power-button press: restores screen rotation, frontlight, and charging state, then restarts the stock UI
 
 ## Requirements
 
@@ -57,9 +57,8 @@ All options live in `clock/config.conf`. Restart the extension after editing.
 | `NTP_EVERY_HOURS` | `24` | Periodic resync interval; `0` disables it |
 | `ROTATE` | `0` | Framebuffer rotation while the clock runs (`0` landscape) |
 | `GUI_ROTATE` | `3` | Rotation restored to the stock UI (`3` portrait) |
-| `TAP_EXIT` | `1` | Tap anywhere to exit |
-| `TAP_MODE` | `irq` | `irq` polls the touch interrupt; `evdev` reads the event device |
-| `TAP_IRQ_MATCH` | `cyttsp` | Substring used to find the touch line in `/proc/interrupts` |
+| `EXIT_ON_POWER` | `1` | Short press of the power button exits |
+| `POWER_DEV` | auto | Power-key event device; detected from `max77696-onkey` when empty |
 | `BATTERY_SHOW` | `1` | Show the battery percentage |
 | `FL_ENABLE` | `1` | Enable the day and night frontlight schedule |
 | `FL_DAY` / `FL_NIGHT` | `3` / `8` | Frontlight intensity (0-24) |
@@ -73,7 +72,7 @@ All options live in `clock/config.conf`. Restart the extension after editing.
 - A small loop redraws the time once per minute and clears only the changed region, which avoids full-screen flashes. A full refresh happens at the top of each hour.
 - `weather.sh` fetches a forecast from Open-Meteo every 30 minutes and selects one of the bundled 128 px PNG icons.
 - `ntp.sh` calls `ntpdate` against a list of servers and falls back to the HTTP `Date` header if NTP is blocked.
-- Tap detection polls the touch controller interrupt count in `/proc/interrupts` once per second. This works even when Xorg keeps the evdev node open or grabbed. If the interrupt cannot be found, the script falls back to a blocking read on the event device.
+- A background loop reads 16-byte input events from the power-key device (`event0`) and exits when it sees `EV_KEY` / `KEY_POWER` (116) with value `1`. The power-key node is not grabbed by the X server, so this stays reliable while the stock UI is stopped. If the watcher dies, the main loop restarts it.
 
 ## Notes and caveats
 
