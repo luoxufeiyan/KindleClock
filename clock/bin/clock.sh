@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================
-#  KindleClock v2.5
+#  KindleClock v2.7
 #  可配置 Kindle 桌面时钟：横屏大号时间 + 日期 + 明日天气
 #  用法: clock.sh start | stop | preview
 #  配置: ../config.conf
@@ -73,6 +73,8 @@ export TZ="$TZ_OFFSET"
 : "${BATTERY_START_PCT:=20}"
 : "${BATTERY_STOP_PCT:=100}"
 : "${BATTERY_CHARGE_NODE:=/sys/devices/system/wario_charger/wario_charger0}"
+: "${GUI_MODE:=stop}"
+FB_DUMP="/var/tmp/kindleclock-fb.dump"
 : "${EXIT_ON_POWER:=1}"
 : "${POWER_DEV:=}"
 
@@ -288,7 +290,19 @@ do_cleanup() {
         sleep 1
     fi
 
-    start lab126_gui >/dev/null 2>&1
+    if [ "$GUI_MODE" = "freeze" ]; then
+        # 唤醒窗口管理器，再让主页重画；没有进程重启，所以没有启动动画
+        [ "$AWESOME_STOPPED" = "1" ] && killall -CONT awesome 2>/dev/null
+        if [ "$FB_SAVED" = "1" ] && [ -f "$FB_DUMP" ]; then
+            cat "$FB_DUMP" > /dev/fb0 2>/dev/null
+            rm -f "$FB_DUMP"
+        fi
+        [ "$PILLOW_DISABLED" = "1" ] && lipc-set-prop com.lab126.pillow disableEnablePillow enable >/dev/null 2>&1
+        lipc-set-prop com.lab126.appmgrd start app://com.lab126.booklet.home >/dev/null 2>&1
+        log "gui: freeze restored"
+    else
+        start lab126_gui >/dev/null 2>&1
+    fi
     [ -e /sys/power/wake_unlock ] && echo kindleclock > /sys/power/wake_unlock 2>/dev/null
 
     rm -rf "$LOCK_DIR"
@@ -300,7 +314,24 @@ do_cleanup() {
 prepare_screen() {
     SAVED_ROTATE=$(get_rotate)
     FL_ORIG=$(lipc-get-prop com.lab126.powerd flIntensity 2>/dev/null)
-    stop lab126_gui >/dev/null 2>&1
+    AWESOME_STOPPED=""
+    PILLOW_DISABLED=""
+    if [ "$GUI_MODE" = "freeze" ]; then
+        # KOReader 方式：不动框架，只冻结窗口管理器并隐藏 pillow
+        # 如果框架当前是停的（比如上一次 stop 模式退出），先拉起来，否则退出时没有界面可恢复
+        if ! initctl status lab126_gui 2>/dev/null | grep -q "start/running"; then
+            start lab126_gui >/dev/null 2>&1
+            sleep 5
+            log "gui: framework was stopped, started for freeze mode"
+        fi
+        # 先把当前画面存下来，退出时写回，状态栏/标题栏才不会缺块
+        cat /dev/fb0 > "$FB_DUMP" 2>/dev/null && FB_SAVED=1
+        killall -STOP awesome 2>/dev/null && AWESOME_STOPPED=1
+        lipc-set-prop com.lab126.pillow disableEnablePillow disable >/dev/null 2>&1 && PILLOW_DISABLED=1
+        log "gui: freeze (awesome=${AWESOME_STOPPED:-no} pillow=${PILLOW_DISABLED:-no})"
+    else
+        stop lab126_gui >/dev/null 2>&1
+    fi
     sleep 1
     set_rotate "$ROTATE"
     sleep 1

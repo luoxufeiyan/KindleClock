@@ -55,6 +55,7 @@ All options live in `clock/config.conf`. Restart the extension after editing.
 | `WEATHER_ICON` | `128` | Icon size in pixels |
 | `NTP_ON_START` | `1` | Synchronize the clock during startup |
 | `NTP_EVERY_HOURS` | `24` | Periodic resync interval; `0` disables it |
+| `GUI_MODE` | `stop` | Exit behavior: `stop` restarts the framework (boot splash); `freeze` freezes the window manager and restores a framebuffer snapshot (no splash) |
 | `ROTATE` | `0` | Framebuffer rotation while the clock runs (`0` landscape) |
 | `GUI_ROTATE` | `3` | Rotation restored to the stock UI (`3` portrait) |
 | `EXIT_ON_POWER` | `1` | Short press of the power button exits |
@@ -84,6 +85,7 @@ All options live in `clock/config.conf`. Restart the extension after editing.
 
 - **The frontlight schedule only runs while the clock runs.** On exit the previous intensity is restored, so the device behaves like a normal e-reader again.
 - **No services or startup hooks are installed.** Everything lives in `/mnt/us/extensions/clock/` and only runs when started from KUAL.
+- **`GUI_MODE=freeze`** keeps the framework running instead of stopping it. It saves the current framebuffer before drawing and restores it on exit, so the home screen comes back in about a second with no boot animation. Tested on firmware 5.10.3. If the UI ever looks incomplete after exiting, switch back to `stop`.
 - **Landscape margins matter.** FBInk applies margins to the rotated framebuffer. Values copied from a portrait layout will truncate the text.
 - Tested with FBInk 1.23.2 Modular.
 

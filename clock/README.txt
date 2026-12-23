@@ -49,12 +49,13 @@ Kindle PW2 桌面时钟：横屏大号时间 + 日期 + 明日天气（图标 + 
           NTP_EVERY_HOURS=24   运行中每 24 小时自动重校（0=只在启动时校）
 电池      BATTERY_MANAGE=1
           BATTERY_START_PCT=20   低于等于此电量开始充电
-          BATTERY_STOP_PCT=100   达到此电量停止充电
+          BATTERY_STOP_PCT=80    达到此电量停止充电
           BATTERY_CHARGE_NODE    PW2 充电开关节点，缺省自动跳过
-行为      ROTATE=0（横屏）/ 3（竖屏）
+行为      GUI_MODE=stop     # stop=退出重启框架（有动画）/ freeze=冻结WM+恢复快照（无动画）
+          ROTATE=0（横屏）/ 3（竖屏）
           GUI_ROTATE=3   退出后恢复给 Kindle 界面的方向（保持 3，别改）
           EXIT_ON_POWER=1  短按电源键退出
-高级      FBINK_PATH / TOUCH_DEV 留空自动查找
+高级      FBINK_PATH / POWER_DEV 留空自动查找
           SCREEN_W / SCREEN_H
 
 换城市：只改 WEATHER_LAT / WEATHER_LON 两个数。
